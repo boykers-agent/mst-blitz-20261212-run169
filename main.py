@@ -9,6 +9,8 @@ orders edges by weight with plain integer compares and the union-find scan
 decodes endpoints with shifts. When every weight is small (< 8192, checked
 exactly after a cheap sample), edges are counting-sorted into weight buckets
 instead, which beats comparison sorting on many-repeated-weights inputs.
+Self-loops are dropped while packing: they can never join a spanning tree,
+so they should not cost sort or union-find work either.
 Weights and the total are exact Python integers (answers pass 2**63).
 """
 import os
@@ -36,7 +38,8 @@ def solve(data):
         if mx < 8192:
             buckets = [[] for _ in range(mx + 1)]
             for u, v, w in zip(us, vs, ws):
-                buckets[w].append((u << 16) | v)
+                if u != v:
+                    buckets[w].append((u << 16) | v)
             for w, bucket in enumerate(buckets):
                 for e in bucket:
                     u = e >> 16
@@ -60,7 +63,7 @@ def solve(data):
                             return total
             return -1
 
-    edges = [(w << 32) | (u << 16) | v for u, v, w in zip(us, vs, ws)]
+    edges = [(w << 32) | (u << 16) | v for u, v, w in zip(us, vs, ws) if u != v]
     edges.sort()
     for e in edges:
         u = (e >> 16) & 65535
